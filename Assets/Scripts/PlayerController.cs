@@ -8,30 +8,31 @@ public class PlayerController : MonoBehaviour
     private int speed = 3;
     private int lineToMove = 1;
     private int lineDistance = 3;
-    private float baseX; // Сохраняем начальную X-позицию
+    private float baseX;
+    public float jumpHeight = 2f;
+    private Vector3 velocity;
+    private float gravity = -9.81f;
 
     void Start()
     {
         controller = GetComponent<CharacterController>();
-        baseX = transform.position.x; // Сохраняем начальную X-координату
-    }
-
-    private void FixedUpdate()
-    {
-        controller.Move(Vector3.forward * Time.deltaTime * speed);
+        baseX = transform.position.x;
     }
 
     void Update()
     {
-        if (Input.GetKey(KeyCode.D))
+        // Двигаемся вперед
+        controller.Move(Vector3.forward * Time.deltaTime * speed);
+
+        // Переключение линий (влево/вправо)
+        if (Input.GetKeyDown(KeyCode.D))
         {
             if (lineToMove < 2)
             {
                 lineToMove++;
             }
         }
-
-        if (Input.GetKey(KeyCode.A))
+        if (Input.GetKeyDown(KeyCode.A))
         {
             if (lineToMove > 0)
             {
@@ -39,14 +40,24 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        // Рассчитываем новую позицию
-        Vector3 targetPosition = transform.position; // Сохраняем текущую позицию
+        // Перемещение по X (на нужную линию)
+        float targetX = baseX + (lineToMove - 1) * lineDistance;
+        Vector3 moveToLine = new Vector3(targetX - transform.position.x, 0, 0);
+        controller.Move(moveToLine);
 
-        // Меняем только X
-        if (lineToMove == 0) targetPosition.x = baseX - lineDistance;
-        else if (lineToMove == 2) targetPosition.x = baseX + lineDistance;
-        else targetPosition.x = baseX; // lineToMove == 1
+        // Прыжок
+        if (controller.isGrounded && velocity.y < 0)
+        {
+            velocity.y = 0f;
+        }
 
-        transform.position = targetPosition;
+        if (Input.GetKeyDown(KeyCode.Space) && controller.isGrounded)
+        {
+            velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+        }
+
+        // Гравитация и вертикальное движение
+        velocity.y += gravity * Time.deltaTime;
+        controller.Move(velocity * Time.deltaTime);
     }
 }
